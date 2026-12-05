@@ -17,6 +17,7 @@ jobs:
       PANVK_JOBS: "2"
       ANDROID_API: "29"
       UPSTREAM_COMMIT: "3c82008657f3edd44cc5fbed4c2f80f8a29c90fc"
+      ANDROID_NDK_VERSION: "27.2.12479018"
     steps:
       - name: Checkout device profile repository
         uses: actions/checkout@v4
@@ -36,15 +37,15 @@ jobs:
             libxinerama-dev libxkbcommon-dev libxkbcommon-x11-dev zip unzip \
             file binutils
 
-      - name: Install Android SDK command-line tools
+      - name: Install Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools"
+          packages: "platform-tools,ndk;27.2.12479018"
 
-      - name: Install NDK r30
+      - name: Set NDK environment
         run: |
-          sdkmanager --install "ndk;30.0.14910116"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.14910116" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
+          test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
 
       - name: Fetch pinned universal PanVK source
         run: |
@@ -67,7 +68,6 @@ jobs:
           {
             echo "Upstream repository: https://github.com/zenithblue-oss/panvk-kbase-android"
             echo "Upstream commit: $UPSTREAM_COMMIT"
-            echo "Mesa commit: $(git -C work/mesa rev-parse HEAD)"
             echo "Build profile: universal v6-v14 tree, Android AArch64, API $ANDROID_API"
             echo "Target under investigation: Mali-G52 MC2 / Bifrost v7 / Kbase JM"
             echo "Device validation: NOT YET PERFORMED on Infinix Hot 50i"
