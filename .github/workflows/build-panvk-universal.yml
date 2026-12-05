@@ -1,0 +1,86 @@
+name: Build universal PanVK for Hot 50i (experimental)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/build-panvk-universal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PANVK_JOBS: "2"
+      ANDROID_API: "29"
+      UPSTREAM_COMMIT: "3c82008657f3edd44cc5fbed4c2f80f8a29c90fc"
+    steps:
+      - name: Checkout device profile repository
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential git curl ca-certificates pkg-config \
+            meson ninja-build cmake python3 python3-pip python3-mako python3-yaml \
+            clang llvm llvm-dev libclang-dev libclang-cpp-dev lld \
+            libelf-dev libdrm-dev libwayland-dev wayland-protocols \
+            libxcb1-dev libxcb-randr0-dev libxcb-shm0-dev libxcb-xfixes0-dev \
+            libxcb-present-dev libxcb-dri3-dev libxcb-sync-dev libxcb-xkb-dev \
+            libx11-dev libx11-xcb-dev libxext-dev libxfixes-dev libxrandr-dev \
+            libxrender-dev libxshmfence-dev libxxf86vm-dev libxdamage-dev \
+            libxinerama-dev libxkbcommon-dev libxkbcommon-x11-dev zip unzip \
+            file binutils
+
+      - name: Install Android SDK and NDK r30
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: |
+          sdkmanager --install "ndk;30.0.14910116"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.14910116" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned universal PanVK source
+        run: |
+          git clone https://github.com/zenithblue-oss/panvk-kbase-android.git upstream
+          git -C upstream checkout --detach "$UPSTREAM_COMMIT"
+          test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM_COMMIT"
+          echo "UPSTREAM_COMMIT=$UPSTREAM_COMMIT" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned Mesa and prepare universal v6-v14 patch tree
+        working-directory: upstream
+        run: |
+          ./scripts/fetch-mesa.sh
+          ./scripts/prepare-rc5-tree.sh --mesa work/mesa --csf-max 233 --wip-max 0175
+
+      - name: Build Android AArch64 PanVK ICD
+        working-directory: upstream
+        run: |
+          ./scripts/build-android.sh --profile g615-v11-csf --api "$ANDROID_API" --ndk "$ANDROID_NDK_ROOT"
+          ./scripts/validate-binary.sh --abi android dist/android-g615-v11-csf/libvulkan_panfrost.so
+          sha256sum dist/android-g615-v11-csf/libvulkan_panfrost.so > dist/android-g615-v11-csf/SHA256SUMS.txt
+          {
+            echo "Upstream repository: https://github.com/zenithblue-oss/panvk-kbase-android"
+            echo "Upstream commit: $UPSTREAM_COMMIT"
+            echo "Mesa commit: $(git -C work/mesa rev-parse HEAD)"
+            echo "Build profile: universal v6-v14 tree, Android AArch64, API $ANDROID_API"
+            echo "Target under investigation: Mali-G52 MC2 / Bifrost v7 / Kbase JM"
+            echo "Device validation: NOT YET PERFORMED on Infinix Hot 50i"
+          } > dist/android-g615-v11-csf/BUILD-PROVENANCE.txt
+
+      - name: Upload experimental driver and build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hot50i-panvk-universal-v7-experimental
+          path: |
+            upstream/dist/android-g615-v11-csf/libvulkan_panfrost.so
+            upstream/dist/android-g615-v11-csf/SHA256SUMS.txt
+            upstream/dist/android-g615-v11-csf/BUILD-PROVENANCE.txt
+            upstream/build/android-bionic.log
+          if-no-files-found: warn
+          retention-days: 14
