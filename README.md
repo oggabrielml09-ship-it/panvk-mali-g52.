@@ -24,9 +24,9 @@ O foco inicial é compatibilidade e diagnóstico. Não serão anunciados ganhos 
 ## Estado atual
 
 - [x] Repositório criado e perfil do dispositivo documentado.
-- [ ] Identificar versão do kernel e UAPI Kbase do Hot 50i.
-- [ ] Comparar o caminho Kbase/JM com os projetos públicos de referência.
-- [ ] Preparar build reproduzível para Android/AArch64.
+- [x] Confirmar kernel 5.10.246 e coletar GPU/driver por Device Info HW; [ ] identificar UAPI Kbase exata.
+- [x] Comparar o caminho Kbase/JM com os projetos públicos de referência.
+- [ ] Fixar commits e patches da base universal Kbase/JM v7 e preparar build reproduzível para Android/AArch64.
 - [ ] Validar Vulkan básico (enumeration, compute e apresentação).
 - [ ] Testar integração no launcher usado pelo GTA V.
 - [ ] Medir FPS, uso de RAM, temperatura e estabilidade.
@@ -65,3 +65,8 @@ Abra uma issue com:
 ## Aviso
 
 Este é um projeto de engenharia reversa/compatibilidade experimental, sem vínculo com ARM, MediaTek, Infinix ou Rockstar Games. PanVK não transforma a GPU em hardware mais potente; qualquer melhora depende de gargalos reais no driver e precisa ser medida.
+
+
+## Última coleta do aparelho
+
+Device Info HW confirmou CPU MediaTek MT6769S, GPU ARM Mali-G52 MC2, OpenGL ES 3.2 (driver r32p1), Vulkan 1.1 e ABI arm64-v8a. O Android também reportou plataforma MT6768. A UAPI Kbase ainda não foi identificada; consulte `docs/KERNEL_510_FINDINGS.md` para as diferenças entre os projetos de referência e o Hot 50i.
