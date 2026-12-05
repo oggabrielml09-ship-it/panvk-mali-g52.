@@ -13,7 +13,7 @@ Projeto experimental para investigar e adaptar o PanVK/Kbase ao Infinix Hot 50i.
 | Vulkan do sistema | 1.1 |
 | RAM física | 4 GB |
 
-Esses dados descrevem o aparelho de teste informado. A versão exata do kernel, a UAPI Kbase e os recursos expostos pelo firmware ainda precisam ser coletados antes de compilar uma variante específica.
+Esses dados descrevem o aparelho de teste informado. Kernel reportado: `5.10.246-android12-9-00016-g101c234ed89f-ab15` (build de 20/04/2026). A versão exata da UAPI Kbase e os recursos expostos pelo firmware ainda não são conhecidos.
 
 ## Objetivo
 
@@ -34,7 +34,7 @@ O foco inicial é compatibilidade e diagnóstico. Não serão anunciados ganhos 
 
 **Ainda não existe um binário próprio neste repositório.** Não instale arquivos fictícios nem substitua o driver do sistema por um pacote não validado.
 
-## Referências técnicas
+## Diagnóstico atualizado\n\nA análise está em [docs/KERNEL_510_FINDINGS.md](docs/KERNEL_510_FINDINGS.md). O kernel 5.10 não impede por si só o PanVK, mas há relatos upstream de falhas de autoteste em alguns aparelhos 5.10. Ainda não existe binário próprio compilado ou validado para este Hot 50i.\n\n## Referências técnicas
 
 - [Mesa](https://gitlab.freedesktop.org/mesa/mesa)
 - [PanVK Kbase/JM para Mali-G52](https://github.com/LukeValen/panvk-mali-g52)
