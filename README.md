@@ -70,3 +70,8 @@ Este é um projeto de engenharia reversa/compatibilidade experimental, sem vínc
 ## Última coleta do aparelho
 
 Device Info HW confirmou CPU MediaTek MT6769S, GPU ARM Mali-G52 MC2, OpenGL ES 3.2 (driver r32p1), Vulkan 1.1 e ABI arm64-v8a. O Android também reportou plataforma MT6768. A UAPI Kbase ainda não foi identificada; consulte `docs/KERNEL_510_FINDINGS.md` para as diferenças entre os projetos de referência e o Hot 50i.
+
+
+## Compilação universal Android
+
+O workflow [Build universal PanVK para Android](.github/workflows/build-panvk-universal.yml) foi preparado com fonte upstream fixada na tag `panvk-kbase-v26.3.1`, Mesa commit fixado pelo `sources.lock`, NDK r30 e ABI Android AArch64. A árvore universal inclui Bifrost v7/JM para Mali-G52. Consulte [docs/BUILD_UNIVERSAL.md](docs/BUILD_UNIVERSAL.md). O artefato é experimental e ainda não foi validado no Hot 50i.
