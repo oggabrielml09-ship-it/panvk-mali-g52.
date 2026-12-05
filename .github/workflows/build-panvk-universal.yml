@@ -1,4 +1,4 @@
-name: Build universal PanVK for Hot 50i (experimental)
+name: Build universal PanVK for Infinix Hot 50i (Mali-G52 v7)
 
 on:
   push:
@@ -16,6 +16,7 @@ jobs:
     env:
       PANVK_JOBS: "2"
       ANDROID_API: "29"
+      PROFILE: "g52-v7-jm"
       UPSTREAM_COMMIT: "3c82008657f3edd44cc5fbed4c2f80f8a29c90fc"
       ANDROID_NDK_VERSION: "27.2.12479018"
     steps:
@@ -37,21 +38,25 @@ jobs:
             libxinerama-dev libxkbcommon-dev libxkbcommon-x11-dev zip unzip \
             file binutils
 
-      - name: Install Android SDK and NDK
+      - name: Install Android SDK command-line tools
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools,ndk;27.2.12479018"
+          packages: "platform-tools"
 
-      - name: Set NDK environment
+      - name: Install Android NDK r27b
         run: |
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "ndk;${ANDROID_NDK_VERSION}"
           test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: Fetch pinned universal PanVK source
         run: |
           git clone https://github.com/zenithblue-oss/panvk-kbase-android.git upstream
           git -C upstream checkout --detach "$UPSTREAM_COMMIT"
           test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM_COMMIT"
+          test -f "upstream/profiles/$PROFILE.json"
+          python3 -c 'import json; p=json.load(open("upstream/profiles/g52-v7-jm.json")); assert p["gpu"]=="Mali-G52" and p["panArch"]==7 and p["frontend"]=="JM"; print("Verified Mali-G52 v7 JM profile")'
 
       - name: Fetch pinned Mesa and prepare universal v6-v14 patch tree
         working-directory: upstream
@@ -59,29 +64,33 @@ jobs:
           ./scripts/fetch-mesa.sh
           ./scripts/prepare-rc5-tree.sh --mesa work/mesa --csf-max 233 --wip-max 0175
 
-      - name: Build Android AArch64 PanVK ICD
+      - name: Build Android AArch64 PanVK ICD for Mali-G52 v7
         working-directory: upstream
         run: |
-          ./scripts/build-android.sh --profile g615-v11-csf --api "$ANDROID_API" --ndk "$ANDROID_NDK_ROOT"
-          ./scripts/validate-binary.sh --abi android dist/android-g615-v11-csf/libvulkan_panfrost.so
-          sha256sum dist/android-g615-v11-csf/libvulkan_panfrost.so > dist/android-g615-v11-csf/SHA256SUMS.txt
+          ./scripts/build-android.sh --profile "$PROFILE" --api "$ANDROID_API" --ndk "$ANDROID_NDK_ROOT"
+          test -s "dist/android-$PROFILE/libvulkan_panfrost.so"
+          file "dist/android-$PROFILE/libvulkan_panfrost.so"
+          readelf -h "dist/android-$PROFILE/libvulkan_panfrost.so" | grep -E "Class:.*ELF64|Machine:.*AArch64"
+          sha256sum "dist/android-$PROFILE/libvulkan_panfrost.so" > "dist/android-$PROFILE/SHA256SUMS.txt"
           {
             echo "Upstream repository: https://github.com/zenithblue-oss/panvk-kbase-android"
             echo "Upstream commit: $UPSTREAM_COMMIT"
-            echo "Build profile: universal v6-v14 tree, Android AArch64, API $ANDROID_API"
-            echo "Target under investigation: Mali-G52 MC2 / Bifrost v7 / Kbase JM"
+            echo "Profile: $PROFILE"
+            echo "GPU target: Mali-G52 MC2 / Bifrost v7 / JM / mali_kbase"
+            echo "Android ABI: arm64-v8a; minimum API: $ANDROID_API"
             echo "Device validation: NOT YET PERFORMED on Infinix Hot 50i"
-          } > dist/android-g615-v11-csf/BUILD-PROVENANCE.txt
+            echo "Compatibility note: experimental profile; successful compilation does not prove runtime compatibility or GTA V performance."
+          } > "dist/android-$PROFILE/BUILD-PROVENANCE.txt"
 
-      - name: Upload experimental driver and build evidence
+      - name: Upload experimental Mali-G52 driver
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hot50i-panvk-universal-v7-experimental
+          name: panvk-infinix-hot50i-mali-g52-v7-jm
           path: |
-            upstream/dist/android-g615-v11-csf/libvulkan_panfrost.so
-            upstream/dist/android-g615-v11-csf/SHA256SUMS.txt
-            upstream/dist/android-g615-v11-csf/BUILD-PROVENANCE.txt
+            upstream/dist/android-g52-v7-jm/libvulkan_panfrost.so
+            upstream/dist/android-g52-v7-jm/SHA256SUMS.txt
+            upstream/dist/android-g52-v7-jm/BUILD-PROVENANCE.txt
             upstream/build/android-bionic.log
           if-no-files-found: warn
           retention-days: 14
