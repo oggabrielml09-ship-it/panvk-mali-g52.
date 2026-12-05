@@ -28,3 +28,12 @@ Não presumir que o Infinix Hot 50i usa a mesma versão de kernel, UAPI ou imple
 3. Rodar teste simples de compute e renderização.
 4. Testar estabilidade por 10 a 15 minutos.
 5. Só então medir GTA, sempre comparando com o driver atual sob as mesmas condições.
+
+## Kernel informado pelo aparelho
+
+- Saída fornecida pelo usuário: `5.10.246-android12-9-00016-g101c234ed89f-ab15`
+- Sufixo/build informado: `260231`
+- Compilação do kernel: `#1 Mon Apr 20 13:08:01 UTC 2026`
+- Família do kernel: Linux 5.10, build Android 12.
+
+Este dado substitui a necessidade de pedir novamente a versão completa do kernel. Ele não identifica sozinho a versão da UAPI Kbase nem garante compatibilidade binária. A próxima verificação técnica é identificar a interface Kbase/Mali exposta pelo kernel 5.10 deste aparelho e confrontá-la com a interface esperada pelo PanVK.
